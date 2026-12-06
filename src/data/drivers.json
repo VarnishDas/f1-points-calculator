@@ -180,6 +180,16 @@
     "country": "Australian"
   },
   {
+    "id": "rafael-camara",
+    "sourceId": "rafael_camara",
+    "number": 51,
+    "code": "CAM",
+    "firstName": "Rafael",
+    "lastName": "Camara",
+    "teamId": "haas",
+    "country": "Brazilian"
+  },
+  {
     "id": "russell",
     "sourceId": "russell",
     "number": 63,
@@ -188,6 +198,16 @@
     "lastName": "Russell",
     "teamId": "mercedes",
     "country": "British"
+  },
+  {
+    "id": "ryo-hirakawa",
+    "sourceId": "ryo_hirakawa",
+    "number": 50,
+    "code": "HIR",
+    "firstName": "Ryo",
+    "lastName": "Hirakawa",
+    "teamId": "haas",
+    "country": "Japanese"
   },
   {
     "id": "sainz",
