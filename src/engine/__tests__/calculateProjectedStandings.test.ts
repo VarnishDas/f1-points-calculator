@@ -29,10 +29,26 @@ describe("calculateProjectedStandings", () => {
   });
 
   it("includes a predicted upcoming race in projected standings", () => {
-    const upcoming = races.find((r) => r.status === "upcoming");
+    const seasonRaces: Race[] = races.some((race) => race.status === "upcoming")
+      ? races
+      : [
+          ...races,
+          {
+            ...races[races.length - 1],
+            id: "fixture-upcoming",
+            round: 99,
+            status: "upcoming",
+            hasSprint: false,
+            grandPrixResult: null,
+            sprintResult: null,
+            prediction: null,
+            sprintPrediction: null,
+          },
+        ];
+    const upcoming = seasonRaces.find((race) => race.status === "upcoming");
     if (!upcoming) throw new Error("expected at least one upcoming race");
 
-    const predicted: Race[] = races.map((r) =>
+    const predicted: Race[] = seasonRaces.map((r) =>
       r.id === upcoming.id
         ? { ...r, prediction: ["norris", "piastri", "verstappen"] }
         : r,
