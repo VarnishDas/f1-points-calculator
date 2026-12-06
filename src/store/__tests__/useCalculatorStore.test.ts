@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { useCalculatorStore } from "../useCalculatorStore";
 import { drivers as staticDrivers, races as staticRaces, teams as staticTeams } from "../../data";
 import { RACE_CLASSIFICATION_SIZE } from "../../constants/race";
+import type { Race } from "../../types/race";
 import type { ScenarioPredictionsBySession } from "../../utils/encodeScenario";
 
 function findUpcomingSprintRace(editable = false) {
@@ -12,11 +13,61 @@ function findUpcomingSprintRace(editable = false) {
   );
 }
 
-describe("useCalculatorStore", () => {
-  beforeEach(() => {
-    useCalculatorStore.getState().resetPredictions();
-  });
+function copyRace(race: Race): Race {
+  return {
+    ...race,
+    grandPrixResult: race.grandPrixResult?.map((entry) => ({ ...entry })) ?? null,
+    sprintResult: race.sprintResult?.map((entry) => ({ ...entry })) ?? null,
+    prediction: race.prediction ? [...race.prediction] : null,
+    sprintPrediction: race.sprintPrediction ? [...race.sprintPrediction] : null,
+  };
+}
 
+function fixtureRace(id: string, round: number, hasSprint: boolean): Race {
+  return {
+    id,
+    round,
+    name: "Fixture Grand Prix",
+    circuit: "Fixture Circuit",
+    date: "2099-01-01",
+    status: "upcoming",
+    hasSprint,
+    grandPrixResult: null,
+    sprintResult: null,
+    prediction: null,
+    sprintPrediction: null,
+  };
+}
+
+/**
+ * Season JSON eventually has no editable sprint weekend, and then no upcoming
+ * race at all. These store tests still need those shapes, so add them without
+ * changing the races the app loaded.
+ */
+function racesWithPredictionFixtures(races: Race[]): Race[] {
+  const upcoming = races.filter((race) => race.status === "upcoming");
+  const additions: Race[] = [];
+  const nonSprintUpcoming = upcoming.filter((race) => !race.hasSprint);
+  for (let index = nonSprintUpcoming.length; index < 2; index += 1) {
+    additions.push(fixtureRace(`fixture-grand-prix-${index + 1}`, 90 + index, false));
+  }
+  const hasEditableSprint = upcoming.some(
+    (race) => race.hasSprint && !race.sprintResult?.length,
+  );
+  if (!hasEditableSprint) {
+    additions.push(fixtureRace("fixture-sprint", 99, true));
+  }
+  return additions.length === 0 ? races : [...races, ...additions];
+}
+
+function resetCalculatorRaces() {
+  useCalculatorStore.setState({
+    races: racesWithPredictionFixtures(staticRaces.map(copyRace)),
+  });
+  useCalculatorStore.getState().resetPredictions();
+}
+
+describe("store initialization", () => {
   it("initializes from the static JSON data without mutating it", () => {
     const { races } = useCalculatorStore.getState();
     expect(races).toHaveLength(staticRaces.length);
@@ -33,6 +84,12 @@ describe("useCalculatorStore", () => {
       if (race.prediction) expect(storeRace?.prediction).not.toBe(race.prediction);
       if (race.sprintPrediction) expect(storeRace?.sprintPrediction).not.toBe(race.sprintPrediction);
     });
+  });
+});
+
+describe("useCalculatorStore", () => {
+  beforeEach(() => {
+    resetCalculatorRaces();
   });
 
   it("exposes every API-derived season driver for prediction", () => {
@@ -222,7 +279,7 @@ describe("useCalculatorStore", () => {
 
 describe("sprint weekend predictions", () => {
   beforeEach(() => {
-    useCalculatorStore.getState().resetPredictions();
+    resetCalculatorRaces();
   });
 
   it("updatePrediction stores a GP prediction on an upcoming sprint weekend", () => {
@@ -346,7 +403,7 @@ describe("sprint weekend predictions", () => {
 
 describe("applyScenario", () => {
   beforeEach(() => {
-    useCalculatorStore.getState().resetPredictions();
+    resetCalculatorRaces();
   });
 
   it("applies decoded predictions to upcoming races", () => {

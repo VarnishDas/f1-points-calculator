@@ -633,17 +633,29 @@ export function validateGeneratedData(data: GeneratedData): void {
   }
 }
 
+/** Jolpica rejects the default Node user agent (`node`) with an empty 403. */
+export const JOLPICA_USER_AGENT = "f1-points-calculator/0.0.0";
+
+export function jolpicaRequestInit(): RequestInit {
+  return {
+    headers: {
+      Accept: "application/json",
+      "User-Agent": JOLPICA_USER_AGENT,
+    },
+  };
+}
+
 async function fetchJson(url: string): Promise<JolpicaResponse> {
   const maxAttempts = 6;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    const response = await fetch(url);
+    const response = await fetch(url, jolpicaRequestInit());
     if (response.ok) {
       return (await response.json()) as JolpicaResponse;
     }
 
     if (
       attempt < maxAttempts &&
-      (response.status === 429 || response.status >= 500)
+      (response.status === 403 || response.status === 429 || response.status >= 500)
     ) {
       const retryAfterHeader = response.headers.get("retry-after");
       const retryAfter = retryAfterHeader === null ? NaN : Number(retryAfterHeader);
@@ -669,12 +681,17 @@ function racesFromResponse(response: JolpicaResponse): SourceRace[] {
 }
 
 async function fetchSourceData(season: number): Promise<SourceData> {
-  const [calendar, drivers, constructors, standings] = await Promise.all([
-    fetchJson(`${DATA_SOURCE_BASE_URL}/${season}.json?limit=100`),
-    fetchJson(`${DATA_SOURCE_BASE_URL}/${season}/drivers.json?limit=1000`),
-    fetchJson(`${DATA_SOURCE_BASE_URL}/${season}/constructors.json?limit=1000`),
-    fetchJson(`${DATA_SOURCE_BASE_URL}/${season}/driverstandings.json?limit=1000`),
-  ]);
+  const calendar = await fetchJson(`${DATA_SOURCE_BASE_URL}/${season}.json?limit=100`);
+  await sleep(250);
+  const drivers = await fetchJson(`${DATA_SOURCE_BASE_URL}/${season}/drivers.json?limit=100`);
+  await sleep(250);
+  const constructors = await fetchJson(
+    `${DATA_SOURCE_BASE_URL}/${season}/constructors.json?limit=100`,
+  );
+  await sleep(250);
+  const standings = await fetchJson(
+    `${DATA_SOURCE_BASE_URL}/${season}/driverstandings.json?limit=100`,
+  );
   const calendarRaces = racesFromResponse(calendar);
   const seasonDrivers = drivers.MRData?.DriverTable?.Drivers ?? [];
   const driverStandings =

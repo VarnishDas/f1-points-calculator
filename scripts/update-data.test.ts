@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  JOLPICA_USER_AGENT,
   getCalendarChanges,
   hasDataChanges,
+  jolpicaRequestInit,
   normalizeSourceId,
   transformSourceData,
   validateGeneratedData,
@@ -512,6 +514,16 @@ describe("transformSourceData", () => {
         "2026-07-05T00:00:00.000Z",
       ),
     ).toThrow(/Calendar check returned no races/);
+  });
+});
+
+describe("jolpica requests", () => {
+  it("identifies this app instead of the default Node user agent", () => {
+    const headers = new Headers(jolpicaRequestInit().headers);
+
+    expect(headers.get("user-agent")).toBe(JOLPICA_USER_AGENT);
+    expect(headers.get("user-agent")).not.toBe("node");
+    expect(headers.get("accept")).toBe("application/json");
   });
 });
 
